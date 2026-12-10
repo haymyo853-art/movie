@@ -2,7 +2,7 @@
 import Best from '@/components/best'
 import Card from '@/components/card'
 import CarPage from '@/components/herosection'
-import { ThemeProvider } from '@/components/theme-provider'
+
 import TrendingCard from '@/components/TrendingCard'
 import { createFileRoute } from '@tanstack/react-router'
 

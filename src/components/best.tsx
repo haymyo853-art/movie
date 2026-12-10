@@ -6,7 +6,7 @@ import {
   fetchDiscoverMovies,
   fetchDiscoverTvShows,
 } from '../services/discover.service'
-import TrendingCard from './TrendingCard'
+
 
 type Props = {}
 
