@@ -1,0 +1,259 @@
+import { useEffect, useState } from 'react'
+import { motion } from 'motion/react'
+import { ChevronLeft, ChevronRight, Star } from 'lucide-react'
+import type { DiscoverCardItem } from '../schemas/discover.schema'
+import {
+  fetchTrendingMovies,
+  fetchTrendingTvShows,
+} from '../services/trending.service'
+
+type Props = {
+  timeWindow?: 'day' | 'week'
+}
+
+const TrendingHoverCard = ({ item }: { item: DiscoverCardItem }) => {
+  const [isHover, setIsHover] = useState(false)
+  const [imgSrc, setImgSrc] = useState(item.backdrop)
+
+  useEffect(() => {
+    setImgSrc(item.backdrop)
+  }, [item.backdrop])
+
+  return (
+    <div className="h-[200px] w-full max-w-[400px] group relative mx-auto rounded-md overflow-hidden shadow-sm bg-slate-300/60 dark:bg-white/10">
+      <img
+        src={imgSrc}
+        loading="lazy"
+        decoding="async"
+        onError={() => {
+          if (item.poster && imgSrc !== item.poster) {
+            setImgSrc(item.poster)
+          }
+        }}
+        className="size-full object-cover rounded-md transition-transform duration-300 group-hover:scale-105"
+        alt={item.title}
+      />
+
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: isHover ? 1 : 0 }}
+        onHoverStart={() => setIsHover(true)}
+        onHoverEnd={() => setIsHover(false)}
+        className="absolute inset-0 flex flex-col justify-end p-3.5 bg-gradient-to-t from-black/90 via-black/55 to-black/15 text-white"
+      >
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{
+            opacity: isHover ? 1 : 0,
+            y: isHover ? 0 : 14,
+          }}
+          transition={{ duration: 0.2 }}
+          className="space-y-1"
+        >
+          <p className="text-sm font-semibold leading-snug truncate">
+            {item.title}
+          </p>
+
+          <div className="flex items-center gap-3 text-[11px] text-white/90">
+            <span className="inline-flex items-center gap-1 font-medium text-amber-300">
+              <Star size={11} className="fill-amber-300 text-amber-300" />
+              {item.rating}
+            </span>
+            <span>{item.duration}</span>
+            <span>{item.year}</span>
+          </div>
+
+          <div className="flex items-center gap-2 text-[11px] text-white/80">
+            <span className="truncate">{item.genres}</span>
+            <span className="px-1 py-[1px] text-[9px] font-bold tracking-wider uppercase rounded-[3px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">
+              {item.quality}
+            </span>
+          </div>
+        </motion.div>
+      </motion.div>
+    </div>
+  )
+}
+
+type TrendingHeaderProps = {
+  title: string
+  page: number
+  totalPages: number
+  loading: boolean
+  onPrev: () => void
+  onNext: () => void
+}
+
+const TrendingHeader = ({
+  title,
+  page,
+  totalPages,
+  loading,
+  onPrev,
+  onNext,
+}: TrendingHeaderProps) => (
+  <div className="flex items-center justify-between mb-6">
+    <div className="flex items-center gap-3">
+      <h2 className="text-xs md:text-sm font-semibold tracking-[0.2em] uppercase text-slate-800 dark:text-white/85">
+        {title}
+      </h2>
+      <span className="text-[11px] font-medium text-slate-500 dark:text-white/50">
+        Page {page}
+      </span>
+    </div>
+
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        onClick={onPrev}
+        disabled={page <= 1 || loading}
+        aria-label={`Previous ${title} page`}
+        className="
+          p-1 rounded transition
+          text-slate-700 hover:text-slate-950 hover:bg-black/5 disabled:opacity-30 disabled:pointer-events-none
+          dark:text-white/75 dark:hover:text-white dark:hover:bg-white/10
+        "
+      >
+        <ChevronLeft size={18} />
+      </button>
+
+      <button
+        type="button"
+        onClick={onNext}
+        disabled={page >= totalPages || loading}
+        aria-label={`Next ${title} page`}
+        className="
+          p-1 rounded transition
+          text-slate-700 hover:text-slate-950 hover:bg-black/5 disabled:opacity-30 disabled:pointer-events-none
+          dark:text-white/75 dark:hover:text-white dark:hover:bg-white/10
+        "
+      >
+        <ChevronRight size={18} />
+      </button>
+    </div>
+  </div>
+)
+
+const TrendingLoadingGrid = () => (
+  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    {Array.from({ length: 8 }).map((_, idx) => (
+      <div
+        key={idx}
+        className="h-[200px] w-full max-w-[400px] mx-auto rounded-md bg-slate-300/80 dark:bg-white/10 animate-pulse"
+      />
+    ))}
+  </div>
+)
+
+const TrendingCard = ({ timeWindow = 'week' }: Props) => {
+  // Trending Movies state
+  const [movies, setMovies] = useState<DiscoverCardItem[]>([])
+  const [movieLoading, setMovieLoading] = useState(true)
+  const [moviePage, setMoviePage] = useState(1)
+  const [movieTotalPages, setMovieTotalPages] = useState(10)
+
+  // Trending TV Shows state
+  const [tvShows, setTvShows] = useState<DiscoverCardItem[]>([])
+  const [tvLoading, setTvLoading] = useState(true)
+  const [tvPage, setTvPage] = useState(1)
+  const [tvTotalPages, setTvTotalPages] = useState(10)
+
+  useEffect(() => {
+    let active = true
+    const loadMovies = async () => {
+      setMovieLoading(true)
+      try {
+        const res = await fetchTrendingMovies(moviePage, timeWindow)
+        if (active) {
+          setMovies(res.items)
+          setMovieTotalPages(res.totalPages)
+        }
+      } catch (err) {
+        console.error('Failed to fetch trending/movie:', err)
+      } finally {
+        if (active) setMovieLoading(false)
+      }
+    }
+    loadMovies()
+    return () => {
+      active = false
+    }
+  }, [moviePage, timeWindow])
+
+  useEffect(() => {
+    let active = true
+    const loadTv = async () => {
+      setTvLoading(true)
+      try {
+        const res = await fetchTrendingTvShows(tvPage, timeWindow)
+        if (active) {
+          setTvShows(res.items)
+          setTvTotalPages(res.totalPages)
+        }
+      } catch (err) {
+        console.error('Failed to fetch trending/tv:', err)
+      } finally {
+        if (active) setTvLoading(false)
+      }
+    }
+    loadTv()
+    return () => {
+      active = false
+    }
+  }, [tvPage, timeWindow])
+
+  return (
+    <section className="relative w-full px-6 md:px-14 pt-6 pb-14 overflow-hidden transition-colors duration-300 space-y-12 bg-transparent text-slate-900 dark:text-white">
+    
+      {/* 1. TRENDING MOVIES */}
+      <div className="relative z-10">
+        <TrendingHeader
+          title="TRENDING MOVIES"
+          page={moviePage}
+          totalPages={movieTotalPages}
+          loading={movieLoading}
+          onPrev={() => setMoviePage((prev) => Math.max(1, prev - 1))}
+          onNext={() =>
+            setMoviePage((prev) => (prev < movieTotalPages ? prev + 1 : prev))
+          }
+        />
+
+        {movieLoading ? (
+          <TrendingLoadingGrid />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {movies.map((item) => (
+              <TrendingHoverCard key={item.id} item={item} />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 2. TRENDING TV SHOWS */}
+      <div className="relative z-10">
+        <TrendingHeader
+          title="TRENDING TV SHOWS"
+          page={tvPage}
+          totalPages={tvTotalPages}
+          loading={tvLoading}
+          onPrev={() => setTvPage((prev) => Math.max(1, prev - 1))}
+          onNext={() =>
+            setTvPage((prev) => (prev < tvTotalPages ? prev + 1 : prev))
+          }
+        />
+
+        {tvLoading ? (
+          <TrendingLoadingGrid />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {tvShows.map((item) => (
+              <TrendingHoverCard key={item.id} item={item} />
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
+export default TrendingCard
