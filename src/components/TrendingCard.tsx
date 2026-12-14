@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
-import { ChevronLeft, ChevronRight, Star } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Heart, Play, Star } from 'lucide-react'
 import type { DiscoverCardItem } from '../schemas/discover.schema'
 import {
   fetchTrendingMovies,
@@ -14,6 +14,9 @@ type Props = {
 const TrendingHoverCard = ({ item }: { item: DiscoverCardItem }) => {
   const [isHover, setIsHover] = useState(false)
   const [imgSrc, setImgSrc] = useState(item.backdrop)
+  const [liked, setLiked] = useState(false)
+
+  const likesCount = (item.id % 400) + 1 + (liked ? 1 : 0)
 
   useEffect(() => {
     setImgSrc(item.backdrop)
@@ -34,12 +37,47 @@ const TrendingHoverCard = ({ item }: { item: DiscoverCardItem }) => {
         alt={item.title}
       />
 
+      {/* Top-left Heart + Count (always visible on hover too) */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation()
+          setLiked((prev) => !prev)
+        }}
+        aria-label="Like"
+        className="
+          absolute top-2.5 left-3 z-20 flex flex-col items-center gap-0.5 text-white
+          drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] transition-transform hover:scale-105
+        "
+      >
+        <Heart
+          size={15}
+          className={
+            liked ? 'fill-rose-500 text-rose-500' : 'text-white/95'
+          }
+        />
+        <span className="text-[10px] font-medium leading-none text-white/90">
+          {likesCount}
+        </span>
+      </button>
+
+      {/* Top-right Play Icon (always visible on hover too) */}
+      <div
+        className="
+          absolute top-2.5 right-3 z-20 size-6 rounded-full bg-black/45 border border-white/50
+          flex items-center justify-center text-white/90
+        "
+      >
+        <Play size={11} className="fill-white text-white ml-0.5" />
+      </div>
+
+      {/* Hover details overlay */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: isHover ? 1 : 0 }}
         onHoverStart={() => setIsHover(true)}
         onHoverEnd={() => setIsHover(false)}
-        className="absolute inset-0 flex flex-col justify-end p-3.5 bg-gradient-to-t from-black/90 via-black/55 to-black/15 text-white"
+        className="absolute inset-0 z-10 flex flex-col justify-end p-3.5 bg-gradient-to-t from-black/90 via-black/55 to-black/15 text-white"
       >
         <motion.div
           initial={{ opacity: 0, y: 14 }}
@@ -74,6 +112,7 @@ const TrendingHoverCard = ({ item }: { item: DiscoverCardItem }) => {
     </div>
   )
 }
+
 
 type TrendingHeaderProps = {
   title: string
